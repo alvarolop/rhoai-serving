@@ -100,7 +100,7 @@ serving:
 
 # -- Scaling configuration for model serving workloads
 scaling:
-  # -- Scaling mode: "fixed" (static replicas), "hpa" (predictive models CPU/memory HPA), "keda" (predictive models custom metrics)
+  # -- Scaling mode: "fixed" (static replicas) or "hpa" (predictive models CPU/memory HPA)
   mode: fixed
   # -- Number of replicas when mode is "fixed"
   replicas: 1
@@ -114,26 +114,6 @@ scaling:
     scaleMetric: cpu
     # -- Target value for the metric (e.g., 80 for 80% CPU utilization)
     scaleTarget: 80
-  # -- KEDA autoscaling configuration (only used when mode is "keda" for predictive models). Requires KEDA operator installed.
-  keda:
-    # -- Minimum number of replicas for autoscaling
-    minReplicas: 1
-    # -- Maximum number of replicas for autoscaling
-    maxReplicas: 5
-    # -- Polling interval in seconds for checking metrics
-    pollingInterval: 5
-    # -- Prometheus trigger configuration
-    prometheus:
-      # -- Prometheus server address (default: Thanos Querier in openshift-monitoring)
-      # @default -- https://thanos-querier.openshift-monitoring.svc.cluster.local:9092
-      serverAddress: https://thanos-querier.openshift-monitoring.svc.cluster.local:9092
-      # -- PromQL query for scaling metric. Default uses ovms_current_requests for OpenVINO models.
-      # @default -- sum(ovms_current_requests{namespace="NAMESPACE", pod=~"NAME-predictor.*"})
-      query: ""
-      # -- Threshold value that triggers scaling (number of concurrent requests)
-      threshold: 2
-      # -- Authentication mode for Prometheus (bearer token from ServiceAccount)
-      authModes: bearer
 
 # @section -- Model Configuration
 

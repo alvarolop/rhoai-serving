@@ -34,5 +34,5 @@ These scripts validate that:
 - ✓ Response structure matches expected format
 
 For performance testing and autoscaling validation, see:
-- [../02-load-predictive/](../02-load-predictive/) - HPA and KEDA testing
+- [../02-load-predictive/](../02-load-predictive/) - HPA testing
 - [../03-load-generative/](../03-load-generative/) - GuideLLM (future)

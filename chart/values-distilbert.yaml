@@ -14,33 +14,14 @@ serving:
     name: cpu-profile
     namespace: redhat-ods-applications
 
-# Scaling configuration - supports three modes for predictive models:
-# 1. "fixed" - Static replica count
-# 2. "hpa" - Kubernetes HPA based on CPU/memory metrics
-# 3. "keda" - KEDA autoscaling based on custom Prometheus metrics (requires KEDA operator)
+# Scaling for predictive models: "fixed" (static replica count) or "hpa" (Kubernetes HPA on CPU/memory)
 scaling:
-  mode: keda
-
-  # Fixed scaling (uncomment and set mode: fixed to use)
-  # replicas: 1
-
-  # HPA autoscaling configuration (only used when mode: hpa)
-  # Uncomment and set mode: hpa to enable HPA autoscaling
-  # hpa:
-  #   minReplicas: 1
-  #   maxReplicas: 3
-  #   scaleMetric: cpu      # cpu or memory
-  #   scaleTarget: 70       # Target value (e.g., 70 for 70% CPU utilization)
-
-  # KEDA autoscaling (active by default)
-  # Uses rate of successful requests over 1 minute
-  keda:
+  mode: hpa
+  hpa:
     minReplicas: 1
     maxReplicas: 3
-    pollingInterval: 5
-    prometheus:
-      query: 'sum(rate(ovms_requests_success{namespace="rhoai-maas", method="ModelInfer"}[1m]))'
-      threshold: 10
+    scaleMetric: cpu      # cpu or memory
+    scaleTarget: 70       # Target value (e.g., 70 for 70% CPU utilization)
 
 model:
   uri: oci://quay.io/redhattraining/models/distilbert:2.25
@@ -66,7 +47,7 @@ mainContainer:
 
 runtime:
   displayName: "OpenVINO Model Server"
-  image: registry.redhat.io/rhoai/odh-openvino-model-server-rhel9:v3.5
+  image: registry.redhat.io/rhoai/odh-openvino-model-server-rhel9:v3.6
   version: v2026.1.0
   modelFormat:
     name: onnx

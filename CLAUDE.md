@@ -45,7 +45,7 @@ Required cluster components (can be installed via referenced GitOps repositories
   - Kueue
   - Node Feature Discovery
   - Nvidia GPU Operator
-  - Authorino
+  - Red Hat Connectivity Link (Kuadrant/Authorino)
 
 ## Evolution and Updates
 
@@ -140,7 +140,7 @@ chart/
     Secret-hf-token.yaml               # Optional: HuggingFace token secret
     rbac.yaml                          # SA + token + Role + RoleBinding, only when NOT exposed through MaaS (or with guardrails)
     Secret-connection.yaml             # Connection Secret, only for S3 and OCI with credentials
-    keda/  nemo/                       # Optional: KEDA autoscaling / NeMo Guardrails objects
+    nemo/                              # Optional: NeMo Guardrails objects
 ```
 
 Each serving scenario includes:

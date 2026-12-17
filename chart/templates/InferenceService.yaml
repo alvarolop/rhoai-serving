@@ -18,12 +18,6 @@ metadata:
     openshift.io/display-name: {{ .Values.name }}
     security.opendatahub.io/enable-auth: '{{ .Values.auth.enabled }}'
     serving.kserve.io/deploymentMode: Standard
-    {{- if eq .Values.scaling.mode "keda" }}
-    serving.kserve.io/autoscalerClass: external
-    prometheus.io/scrape: "true"
-    prometheus.io/path: "/metrics"
-    prometheus.io/port: "8888"
-    {{- end }}
     {{- if eq (include "rhoai-serving.hasHardwareProfile" . | trim) "true" }}
     opendatahub.io/hardware-profile-name: {{ include "rhoai-serving.hardwareProfileName" . | quote }}
     opendatahub.io/hardware-profile-namespace: {{ .Values.serving.hardwareProfile.namespace | quote }}
@@ -56,9 +50,6 @@ spec:
     maxReplicas: {{ .Values.scaling.hpa.maxReplicas }}
     scaleMetric: {{ .Values.scaling.hpa.scaleMetric }}
     scaleTarget: {{ .Values.scaling.hpa.scaleTarget }}
-    {{- else if eq .Values.scaling.mode "keda" }}
-    minReplicas: {{ .Values.scaling.keda.minReplicas }}
-    maxReplicas: {{ .Values.scaling.keda.maxReplicas }}
     {{- end }}
     model:
       modelFormat:

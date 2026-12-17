@@ -21,7 +21,6 @@ See [../README.md](../README.md#3-performance-testing---generative-models) for f
 ```bash
 # Planned scripts (not yet implemented)
 ./testing/03-load-generative/test-guidellm.sh                # Basic GuideLLM test
-./testing/03-load-generative/test-guidellm-wva.sh           # WVA autoscaling test
 ./testing/03-load-generative/run-guidellm-container.sh      # Containerized GuideLLM
 ```
 

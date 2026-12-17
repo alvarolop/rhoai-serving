@@ -1,5 +1,5 @@
 // k6 Autoscaling Load Test
-// Works with both HPA and KEDA modes
+// HPA load test
 
 import http from 'k6/http';
 import { check } from 'k6';
@@ -12,14 +12,13 @@ const inferenceErrors = new Rate('inference_errors');
 const MODEL = __ENV.MODEL;
 const ROUTE_URL = __ENV.ROUTE_URL;
 const TOKEN = __ENV.TOKEN;
-const SCALING_MODE = __ENV.SCALING_MODE || 'hpa';
 
 export const options = {
   scenarios: {
     load_test: {
       executor: 'constant-vus',
-      vus: SCALING_MODE === 'keda' ? 20 : 25,
-      duration: SCALING_MODE === 'keda' ? '5m' : '3m',
+      vus: 25,
+      duration: '3m',
     },
   },
   thresholds: {
@@ -73,7 +72,7 @@ export default function () {
 }
 
 export function setup() {
-  console.log(`k6 Load Test - ${SCALING_MODE.toUpperCase()} mode`);
+  console.log('k6 Load Test - HPA');
   console.log(`Model: ${MODEL}`);
   console.log(`Route: https://${ROUTE_URL}`);
 }

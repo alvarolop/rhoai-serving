@@ -15,7 +15,7 @@ This Helm chart provides production-ready deployments for **Predictive** and **G
 - **Predictive model serving** - Using OpenVINO runtime (`serving.type: predictive`)
 - **Generative model serving** - Using vLLM runtime for single GPU deployments (`serving.type: generative`)
 - **Embeddings model serving** - Using vLLM with pooling support
-- **Autoscaling** - HPA/KEDA-based dynamic scaling with inference-aware metrics
+- **Autoscaling** - HPA (CPU/memory) for predictive models
 
 ### Two-Layer Values Architecture
 
@@ -33,7 +33,7 @@ helm template <release> chart/ \
 
 - **Generative (GPU)**: `values-qwen3-8b-fp8-dynamic.yaml`, `values-gpt-oss-20b.yaml`
 - **Embeddings (GPU)**: `values-bge-m3.yaml`, `values-nomic-embed-text-v2-moe-gpu.yaml`
-- **Predictive (CPU)**: `values-distilbert.yaml` (includes KEDA autoscaling configuration example)
+- **Predictive (CPU)**: `values-distilbert.yaml` (HPA autoscaling example)
 - **Guardrails**: `values-granite-guardian-4.1-8b.yaml` (ModelCar on Quay)
 
 ## Maintainers
@@ -58,7 +58,7 @@ Required cluster components (can be installed via [rhoai-gitops](https://github.
   - Kueue (Red Hat build)
   - Node Feature Discovery
   - NVIDIA GPU Operator (for GPU models)
-  - Authorino (for authentication)
+  - Red Hat Connectivity Link (Kuadrant/Authorino, for authentication)
 
 ## Model Source Options
 
@@ -81,11 +81,11 @@ See `values-example-minio-s3-tinyllama.yaml` for an example.
 
 ### Configuration Structure
 
-All models use a unified `scaling` configuration with three modes:
+All models use a unified `scaling` configuration with two modes:
 
 ```yaml
 scaling:
-  mode: fixed  # "fixed", "hpa" (predictive only) or "keda" (predictive only)
+  mode: fixed  # "fixed" or "hpa" (predictive only)
   replicas: 1  # Used when mode: fixed
 ```
 
@@ -98,11 +98,11 @@ scaling:
   replicas: 1
 ```
 
-**WVA autoscaling** (Technology Preview in RHOAI 3.5): the Workload Variant Autoscaler scales on KV cache usage and queue depth and is configured in the `LLMInferenceService` itself. The chart does not render it yet.
+The Workload Variant Autoscaler (WVA) was removed in RHOAI 3.6.
 
 ### Predictive Models (InferenceService)
 
-Predictive models support three scaling modes:
+Predictive models support two scaling modes:
 
 #### **Option 1: Fixed scaling** (default)
 Static replica count, no autoscaling:
@@ -131,43 +131,7 @@ When `mode: hpa`:
 - `scaleTarget` specifies the target value (e.g., 80 for 80% utilization)
 - No additional operators required
 
-#### **Option 3: KEDA autoscaling** (custom metrics)
-KEDA-based autoscaling with custom Prometheus queries. Requires KEDA operator installed:
-```yaml
-scaling:
-  mode: keda
-  keda:
-    minReplicas: 1
-    maxReplicas: 5
-    pollingInterval: 5
-    prometheus:
-      serverAddress: https://thanos-querier.openshift-monitoring.svc.cluster.local:9092
-      threshold: "2"
-      authModes: "bearer"
-```
-
-When `mode: keda`:
-- Sets `serving.kserve.io/autoscalerClass: external` to disable default KServe HPA
-- Creates a `ScaledObject` that monitors `ovms_current_requests` metric (OpenVINO current requests)
-- Scales between min/max replicas when concurrent requests exceed threshold
-- Uses Thanos Querier for Prometheus metrics access with bearer token auth
-- Requires KEDA operator installed cluster-wide
-
-See `values-distilbert.yaml` for all configuration examples (HPA and KEDA blocks are commented by default).
-
-#### **Choosing Between HPA and KEDA**
-
-**Use HPA when:**
-- You want simple CPU or memory-based autoscaling
-- You don't need custom metrics from Prometheus
-- You want native Kubernetes functionality without additional operators
-- Resource-based scaling is sufficient for your workload
-
-**Use KEDA when:**
-- You need custom Prometheus metrics (e.g., `ovms_current_requests`)
-- You want to scale based on external systems (queues, databases, etc.)
-- You need more sophisticated scaling triggers
-- You already have KEDA deployed in your cluster
+See `values-distilbert.yaml` for an HPA example.
 
 ## Distributed Multi-GPU Parallelism
 
@@ -295,16 +259,7 @@ Deploys a TrustyAIService CR and required CA bundle ConfigMap. See `values-disti
 | scaling.hpa.minReplicas | int | `1` | Minimum number of replicas for autoscaling |
 | scaling.hpa.scaleMetric | string | `"cpu"` | Scaling metric type (cpu or memory) |
 | scaling.hpa.scaleTarget | int | `80` | Target value for the metric (e.g., 80 for 80% CPU utilization) |
-| scaling.keda | object | `{...}` (see sub-keys) | KEDA autoscaling configuration (only used when mode is "keda" for predictive models). Requires KEDA operator installed. |
-| scaling.keda.maxReplicas | int | `5` | Maximum number of replicas for autoscaling |
-| scaling.keda.minReplicas | int | `1` | Minimum number of replicas for autoscaling |
-| scaling.keda.pollingInterval | int | `5` | Polling interval in seconds for checking metrics |
-| scaling.keda.prometheus | object | `{...}` (see sub-keys) | Prometheus trigger configuration |
-| scaling.keda.prometheus.authModes | string | `"bearer"` | Authentication mode for Prometheus (bearer token from ServiceAccount) |
-| scaling.keda.prometheus.query | string | `sum(ovms_current_requests{namespace="NAMESPACE", pod=~"NAME-predictor.*"})` | PromQL query for scaling metric. Default uses ovms_current_requests for OpenVINO models. |
-| scaling.keda.prometheus.serverAddress | string | `https://thanos-querier.openshift-monitoring.svc.cluster.local:9092` | Prometheus server address (default: Thanos Querier in openshift-monitoring) |
-| scaling.keda.prometheus.threshold | int | `2` | Threshold value that triggers scaling (number of concurrent requests) |
-| scaling.mode | string | `"fixed"` | Scaling mode: "fixed" (static replicas), "hpa" (predictive models CPU/memory HPA), "keda" (predictive models custom metrics) |
+| scaling.mode | string | `"fixed"` | Scaling mode: "fixed" (static replicas) or "hpa" (predictive models CPU/memory HPA) |
 | scaling.replicas | int | `1` | Number of replicas when mode is "fixed" |
 
 ### Model Configuration
@@ -436,12 +391,6 @@ Gated `hf://` models need a token: add `--set-file hfToken=.hf_token` to any com
 ### Deploy Predictive Model (OpenVINO, CPU)
 
 ```bash
-# Fixed scaling (default)
-helm template distilbert chart/ \
-  -f chart/values.yaml \
-  -f chart/values-distilbert.yaml | oc apply -f -
-
-# KEDA autoscaling (uncomment keda block in values-distilbert.yaml and set mode: keda)
 helm template distilbert chart/ \
   -f chart/values.yaml \
   -f chart/values-distilbert.yaml | oc apply -f -

@@ -13,7 +13,7 @@ This repository showcases how to deploy Predictive and Generative AI models on O
 If you want to fast-forward the installation of your cluster, you can use these two repositories of mine:
 
 - [ocp-on-aws](https://github.com/alvarolop/ocp-on-aws), to install an OpenShift cluster with auth, GitOps, Certificates and OCP-Lightspeed on AWS with just one click.
-- [rhoai-gitops](https://github.com/alvarolop/rhoai-gitops), to install Red Hat OpenShift AI on your cluster with all the dependencies (OCP Pipelines, Kueue, Node Feature Discovery, Nvidia GPU Operator, Authorino, etc.) with just one click.
+- [rhoai-gitops](https://github.com/alvarolop/rhoai-gitops), to install Red Hat OpenShift AI on your cluster with all the dependencies (OCP Pipelines, Kueue, Node Feature Discovery, Nvidia GPU Operator, Red Hat Connectivity Link, etc.) with just one click.
 
 ## Introduction
 
@@ -42,7 +42,6 @@ Quick tests:
 - **Functional - Predictive**: `testing/01-functional/test-distilbert.sh`
 - **Functional - Generative**: `testing/01-functional/test-generative.sh`
 - **Performance - HPA**: `testing/02-load-predictive/run-k6-container-hpa.sh`
-- **Performance - KEDA**: `testing/02-load-predictive/run-k6-container-keda.sh`
 
 ## Architecture Components
 

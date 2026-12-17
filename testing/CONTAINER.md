@@ -22,9 +22,6 @@ cd testing
 # HPA test
 ./run-k6-container-hpa.sh
 
-# KEDA test
-./run-k6-container-keda.sh
-
 # With custom model
 MODEL=my-model NAMESPACE=my-namespace ./run-k6-container-hpa.sh
 ```
@@ -36,9 +33,6 @@ cd testing
 
 # HPA test
 ./run-k6-job-hpa.sh
-
-# KEDA test
-./run-k6-job-keda.sh
 
 # With custom model
 MODEL=my-model NAMESPACE=my-namespace ./run-k6-job-hpa.sh
@@ -82,7 +76,6 @@ MODEL=my-model NAMESPACE=my-namespace ./run-k6-job-hpa.sh
 │  ┌──────────────────────────────────────────────┐ │
 │  │ ConfigMap: k6-test-scripts                   │ │
 │  │  - hpa-test.js                               │ │
-│  │  - keda-test.js                              │ │
 │  └──────────────────────────────────────────────┘ │
 │                    ↓                              │
 │  ┌──────────────────────────────────────────────┐ │
@@ -118,18 +111,14 @@ MODEL=my-model NAMESPACE=my-namespace ./run-k6-job-hpa.sh
 ```
 testing/
 ├── k6-scripts/                    # k6 JavaScript test scripts
-│   ├── hpa-test.js               # HPA autoscaling test
-│   └── keda-test.js              # KEDA autoscaling test
+│   └── hpa-test.js               # HPA autoscaling test
 │
 ├── manifests/                     # OpenShift/Kubernetes manifests
 │   ├── configmap-k6-scripts.yaml # ConfigMap with test scripts
-│   ├── job-k6-hpa.yaml           # Job for HPA testing
-│   └── job-k6-keda.yaml          # Job for KEDA testing
+│   └── job-k6-hpa.yaml           # Job for HPA testing
 │
 ├── run-k6-container-hpa.sh       # Run HPA test in local container
-├── run-k6-container-keda.sh      # Run KEDA test in local container
-├── run-k6-job-hpa.sh             # Run HPA test as OpenShift Job
-└── run-k6-job-keda.sh            # Run KEDA test as OpenShift Job
+└── run-k6-job-hpa.sh             # Run HPA test as OpenShift Job
 ```
 
 ---
@@ -167,7 +156,6 @@ ttlSecondsAfterFinished: 600  # Delete after 10 minutes
 Manual cleanup:
 ```bash
 oc delete job k6-hpa-test -n <namespace>
-oc delete job k6-keda-test -n <namespace>
 ```
 
 ---

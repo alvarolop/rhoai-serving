@@ -27,7 +27,7 @@ testing/
 ## Table of Contents
 
 1. [Functional Testing](#1-functional-testing) - Verify models respond correctly
-2. [Performance Testing - Predictive Models](#2-performance-testing---predictive-models) - HPA and KEDA autoscaling
+2. [Performance Testing - Predictive Models](#2-performance-testing---predictive-models) - HPA autoscaling
 3. [Performance Testing - Generative Models](#3-performance-testing---generative-models) - GuideLLM (future)
 
 ---
@@ -98,21 +98,20 @@ Test generative models using OpenAI-compatible API (e.g., vLLM-based LLMs):
 
 ## 2. Performance Testing - Predictive Models
 
-**Goal**: Test autoscaling behavior (HPA and KEDA) under load for CPU/GPU predictive models.
+**Goal**: Test HPA autoscaling under load for CPU/GPU predictive models.
 
 ### Load Testing Framework Comparison
 
 | Framework | Best For | Complexity | Prometheus | Distributed |
 |-----------|----------|------------|------------|-------------|
-| **k6** ⭐ | HPA + KEDA, production testing | Medium | ✓ Yes | Yes (paid) |
+| **k6** ⭐ | HPA, production testing | Medium | ✓ Yes | Yes (paid) |
 | **Vegeta** | Quick benchmarks, simple HPA tests | Low | ✗ No | No |
 | **Locust** | Complex workflows, Python teams | High | ~ Plugin | ✓ Yes |
 
-**Recommendation**: Use **k6** for both HPA (CPU) and KEDA (GPU) testing because:
-- Native Prometheus export (critical for KEDA validation)
-- Flexible load patterns (ramping for HPA, constant for KEDA)
+**Recommendation**: Use **k6** for HPA testing because:
+- Native Prometheus export
+- Flexible load patterns (ramping)
 - High performance for GPU workload testing
-- Same framework for both scenarios
 
 **Official k6 Container Image**: [`docker.io/grafana/k6`](https://hub.docker.com/r/grafana/k6)
 
@@ -129,9 +128,6 @@ cd testing
 
 # HPA test
 ./run-k6-container-hpa.sh
-
-# KEDA test
-./run-k6-container-keda.sh
 
 # Custom model
 MODEL=my-model NAMESPACE=my-namespace ./run-k6-container-hpa.sh
@@ -152,9 +148,6 @@ cd testing
 
 # HPA test
 ./run-k6-job-hpa.sh
-
-# KEDA test
-./run-k6-job-keda.sh
 
 # Custom model
 MODEL=my-model NAMESPACE=my-namespace ./run-k6-job-hpa.sh
@@ -179,7 +172,6 @@ MODEL=my-model NAMESPACE=my-namespace ./run-k6-job-hpa.sh
 **Job Manifests:**
 - `manifests/configmap-k6-scripts.yaml` - k6 test scripts
 - `manifests/job-k6-hpa.yaml` - HPA test Job
-- `manifests/job-k6-keda.yaml` - KEDA test Job
 
 ### 2.1 HPA Testing (CPU-based Autoscaling)
 
@@ -226,66 +218,6 @@ watch -n 2 'oc get hpa,pods -n model-distilbert'
 RATE=50/1s DURATION=180s ./testing/02-load-predictive/test-vegeta.sh
 ```
 
-### 2.2 KEDA Testing (Custom Metrics Autoscaling)
-
-**Scenario**: GPU/CPU predictive model with KEDA ScaledObject monitoring Prometheus metrics (e.g., `ovms_current_requests`).
-
-**How KEDA works:**
-1. k6 generates constant concurrent load (20 virtual users)
-2. `ovms_current_requests` metric increases in Prometheus
-3. KEDA ScaledObject queries Prometheus via Thanos Querier
-4. KEDA detects metric > threshold (e.g., 2) → scales replicas
-5. Load decreases → KEDA scales down based on pollingInterval
-
-**Prerequisites:**
-- Model deployed with `scaling.mode: keda` in values file
-- KEDA operator installed in cluster
-- ScaledObject created (chart does this automatically)
-
-**Run KEDA test (containerized - recommended):**
-```bash
-# Option 1: Run with podman/docker
-./testing/02-load-predictive/run-k6-container-keda.sh
-
-# Option 2: Run as OpenShift Job
-./testing/02-load-predictive/run-k6-job-keda.sh
-
-# Custom model
-MODEL=my-model NAMESPACE=my-namespace ./testing/02-load-predictive/run-k6-container-keda.sh
-```
-
-**Alternative: Local k6 (legacy)**
-```bash
-sudo dnf install -y k6
-./testing/02-load-predictive/test-k6-keda.sh  # Requires local k6 binary
-```
-
-**Monitor KEDA scaling:**
-```bash
-# Watch ScaledObject and pods
-watch -n 2 'oc get scaledobject,pods -n model-distilbert'
-
-# Check Prometheus metric directly
-oc exec -n model-distilbert <pod-name> -c kserve-container -- \
-  curl -s localhost:8001/metrics | grep ovms_current_requests
-```
-
-**What to expect:**
-- Initial: 1 pod, `ovms_current_requests` = 0-1
-- During load: `ovms_current_requests` > 2 (threshold)
-- KEDA scales: 1 → 2+ pods
-- After load: Scale-down based on `pollingInterval` (default 5s)
-
-**KEDA vs HPA differences:**
-
-| Feature | HPA | KEDA |
-|---------|-----|------|
-| **Metrics** | CPU/Memory only | Any Prometheus metric |
-| **Scaling trigger** | Resource utilization % | Custom PromQL query |
-| **Best for** | Simple CPU/memory scaling | Inference-aware scaling |
-| **Operator required** | No (native K8s) | Yes (KEDA operator) |
-| **Use case** | General workloads | ML inference, GPU models |
-
 ### Load Testing Tips
 
 **CPU request sizing for HPA testing:**
@@ -302,7 +234,7 @@ RATE=10/1s DURATION=60s
 # Medium load (trigger HPA)
 RATE=50/1s DURATION=180s
 
-# Heavy load (stress test, trigger KEDA)
+# Heavy load (stress test)
 RATE=100/1s DURATION=300s
 ```
 
@@ -311,10 +243,6 @@ RATE=100/1s DURATION=300s
 # HPA status
 oc get hpa -n <namespace>
 oc describe hpa <hpa-name> -n <namespace>
-
-# KEDA status
-oc get scaledobject -n <namespace>
-oc describe scaledobject <name> -n <namespace>
 
 # Pod CPU usage (requires metrics-server)
 oc adm top pods -n <namespace>
@@ -365,12 +293,7 @@ oc exec -n <namespace> <pod> -c kserve-container -- curl -s localhost:8001/metri
    - OpenAI-compatible endpoints
    - Chat completions and text generation
 
-2. **WVA Autoscaling testing** (when available)
-   - Workload Variant Autoscaler (inference-aware)
-   - Scale based on queue depth and token throughput
-   - LLM-specific scaling policies
-
-3. **Router testing** (llm-d integration)
+2. **Router testing** (llm-d integration)
    - Multi-replica routing
    - Load balancing strategies
    - Request scheduling
@@ -389,12 +312,6 @@ pip install guidellm
   --namespace model-qwen3 \
   --max-concurrency 50 \
   --duration 300
-
-# Test WVA autoscaling
-./testing/03-load-generative/test-guidellm-wva.sh \
-  --model qwen3-8b \
-  --namespace model-qwen3 \
-  --watch-wva
 ```
 
 **GuideLLM will measure:**
@@ -402,13 +319,11 @@ pip install guidellm
 - Time to first token (TTFT)
 - End-to-end latency
 - Request success rate
-- WVA scaling behavior (queue depth, scaling latency)
 
 **Target metrics for generative models:**
 - **TTFT**: < 500ms (good UX for chat)
 - **Throughput**: > 1000 tokens/s (per GPU)
 - **P95 latency**: < 2s for short prompts
-- **WVA scaling**: < 30s from queue spike to new replica ready
 
 ---
 
@@ -419,12 +334,10 @@ pip install guidellm
 | **Functional - Predictive** | curl/bash | InferenceService | Response correctness |
 | **Functional - Generative** | curl/bash | LLMInferenceService | OpenAI API compatibility |
 | **Performance - HPA** | k6 | CPU models | CPU %, replica count |
-| **Performance - KEDA** | k6 | GPU models | `ovms_current_requests`, replicas |
 | **Performance - Generative** | GuideLLM | vLLM models | Tokens/s, TTFT, latency |
 
 **Quick Start:**
 1. Functional test (predictive): `./testing/01-functional/test-distilbert.sh`
 2. Functional test (generative): `./testing/01-functional/test-generative.sh <namespace> <llmis-name>`
 3. Performance test (HPA): `./testing/02-load-predictive/run-k6-container-hpa.sh`
-4. Performance test (KEDA): `./testing/02-load-predictive/run-k6-container-keda.sh`
-5. Performance test (generative): (Coming soon - see `testing/03-load-generative/`)
+4. Performance test (generative): (Coming soon - see `testing/03-load-generative/`)

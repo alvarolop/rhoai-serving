@@ -1,6 +1,5 @@
 #!/bin/bash
 # Run k6 load test in container (podman/docker)
-# Auto-detects HPA or KEDA scaling mode
 
 set -e
 
@@ -17,15 +16,8 @@ if [ -z "$ROUTE_URL" ]; then
     exit 1
 fi
 
-# Detect scaling mode
-if oc get scaledobject -n ${NAMESPACE} ${MODEL}-predictor &>/dev/null; then
-    SCALING_MODE="keda"
-else
-    SCALING_MODE="hpa"
-fi
-
-echo "Running k6 load test: ${MODEL} (${SCALING_MODE} mode)"
-echo "Monitor: watch -n 2 'oc get hpa,scaledobject,pods -n ${NAMESPACE}'"
+echo "Running k6 load test: ${MODEL}"
+echo "Monitor: watch -n 2 'oc get hpa,pods -n ${NAMESPACE}'"
 echo ""
 
 # Run k6 in container
@@ -36,6 +28,5 @@ ${CONTAINER_ENGINE} run --rm \
   -e MODEL="${MODEL}" \
   -e ROUTE_URL="${ROUTE_URL}" \
   -e TOKEN="${TOKEN}" \
-  -e SCALING_MODE="${SCALING_MODE}" \
   docker.io/grafana/k6:latest \
   run /scripts/load-test.js
