@@ -54,7 +54,7 @@ fi
 
 ROUTE=$(oc get LLMInferenceService "${SERVICE_NAME}" -n "${NAMESPACE}" --template='{{ .status.url }}')
 # MaaS gateway: API key (testing/06-maas/retrieve-api-key.sh, export MAAS_API_KEY).
-# llm-d gateway (no MaaS): ServiceAccount token created by the chart (rbac.yaml).
+# llm-d gateway (no MaaS): ServiceAccount token created by the chart (templates/03-access).
 TOKEN="${MAAS_API_KEY:-$(oc get secret "${SERVICE_NAME}-sa-token" -n "${NAMESPACE}" -o jsonpath='{.data.token}' 2>/dev/null | base64 -d)}"
 [ -n "${TOKEN}" ] || { echo "No token: export MAAS_API_KEY (MaaS) or deploy with the llm-d gateway so ${SERVICE_NAME}-sa-token exists" >&2; exit 1; }
 

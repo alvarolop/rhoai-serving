@@ -187,7 +187,7 @@ maas-default-gateway   (MaaS, the default)   API key             ─▶ MaaSSubs
 ```
 
 - Default is MaaS (`serving.routerGatewayRefs`), so models get **no** per-model ServiceAccount, token or Role. Create API keys with `testing/06-maas/retrieve-api-key.sh`.
-- With `--set serving.routerGatewayRefs=null` (standard llm-d gateway) and for predictive models, `rbac.yaml` renders the ServiceAccount token flow from the RHOAI docs: `oc get secret <name>-sa-token -n <ns> -o jsonpath='{.data.token}' | base64 -d`.
+- With `--set serving.routerGatewayRefs=null` (standard llm-d gateway) and for predictive models, `templates/03-access` renders the ServiceAccount token flow from the RHOAI docs: `oc get secret <name>-sa-token -n <ns> -o jsonpath='{.data.token}' | base64 -d`.
 - NeMo Guardrails always gets the ServiceAccount token (it uses it to call the model).
 - `auth.enabled: false` renders neither.
 

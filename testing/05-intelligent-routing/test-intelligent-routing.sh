@@ -71,7 +71,7 @@ echo "✅ Model URL: ${MODEL_URL}"
 echo ""
 
 # MaaS gateway: API key (testing/06-maas/retrieve-api-key.sh, export MAAS_API_KEY).
-# llm-d gateway (no MaaS): ServiceAccount token created by the chart (rbac.yaml).
+# llm-d gateway (no MaaS): ServiceAccount token created by the chart (templates/03-access).
 echo "🔑 Getting authentication token..."
 TOKEN="${MAAS_API_KEY:-$(oc get secret "${DEPLOYMENT_NAME}-sa-token" -n "${NAMESPACE}" -o jsonpath='{.data.token}' 2>/dev/null | base64 -d)}"
 if [ -z "$TOKEN" ]; then

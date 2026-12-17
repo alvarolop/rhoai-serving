@@ -1,0 +1,8 @@
+{{- if eq (include "rhoai-serving.rbacNeeded" . | trim) "true" }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: "{{ .Values.name }}-sa"
+  namespace: {{ include "rhoai-serving.namespaceName" . }}
+{{- end }}

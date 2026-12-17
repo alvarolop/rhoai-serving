@@ -131,16 +131,11 @@ chart/
   values.yaml                          # Generative defaults and schema
   values-<model>.yaml                  # Per-model overrides (next to values.yaml)
   values-example-minio-s3-tinyllama.yaml  # Example S3/MinIO + CPU vLLM overlay
-  templates/                           # <Kind>.yaml (name from values) / cm-, sa-, rb-, crb- abbreviations
-    InferenceService.yaml              # Predictive: InferenceService
-    LLMInferenceService.yaml           # Generative: LLMInferenceService
-    ServingRuntime.yaml                # Predictive: ServingRuntime
-    TrustyAIService.yaml               # Optional: TrustyAI monitoring
-    cm-kserve-logger-ca-bundle.yaml    # Optional: TrustyAI logger CA bundle
-    Secret-hf-token.yaml               # Optional: HuggingFace token secret
-    rbac.yaml                          # SA + token + Role + RoleBinding, only when NOT exposed through MaaS (or with guardrails)
-    Secret-connection.yaml             # Connection Secret, only for S3 and OCI with credentials
-    nemo/                              # Optional: NeMo Guardrails objects
+  templates/                           # <Kind>.yaml (name from values) / cm-, sa-, rb-, crb- abbreviations, in four folders by topic
+    01-model/                          # LLMInferenceService (generative), InferenceService + ServingRuntime (predictive), chat template and EPP ConfigMaps
+    02-model-source/                   # Connection Secret (S3, OCI with credentials) and HuggingFace token Secret
+    03-access/                         # MaaSModelRef; SA + token + Role + RoleBinding only when NOT exposed through MaaS (or with guardrails)
+    04-safety/                         # Optional: TrustyAI monitoring and NeMo Guardrails
 ```
 
 Each serving scenario includes:
