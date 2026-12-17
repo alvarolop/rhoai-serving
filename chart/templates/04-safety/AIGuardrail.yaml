@@ -1,0 +1,19 @@
+{{- if .Values.guardrails.enabled }}
+---
+# The checks the MaaS gateway runs against the NeMo server; the MaaSModelRef of the model attaches this policy
+apiVersion: aigateway.opendatahub.io/v1alpha1
+kind: AIGuardrail
+metadata:
+  name: {{ .Values.name }}-guardrails
+  namespace: {{ include "rhoai-serving.namespaceName" . }}
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  provider:
+    nemo:
+      ref:
+        name: {{ .Values.name }}-guardrails
+    timeout: {{ .Values.guardrails.timeout | quote }}
+  checks:
+    {{- toYaml .Values.guardrails.checks | nindent 4 }}
+{{- end }}

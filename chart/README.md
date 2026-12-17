@@ -34,7 +34,8 @@ helm template <release> chart/ \
 - **Generative (GPU)**: `values-qwen3-8b-fp8-dynamic.yaml`, `values-gpt-oss-20b.yaml`
 - **Embeddings (GPU)**: `values-bge-m3.yaml`, `values-nomic-embed-text-v2-moe-gpu.yaml`
 - **Predictive (CPU)**: `values-distilbert.yaml` (HPA autoscaling example)
-- **Guardrails**: `values-granite-guardian-4.1-8b.yaml` (ModelCar on Quay)
+- **Guard model**: `values-granite-guardian-4.1-8b.yaml` (ModelCar on Quay)
+- **NeMo Guardrails in the MaaS gateway**: `values-gpt-oss-20b.yaml` (`guardrails.enabled`)
 
 ## Maintainers
 
@@ -290,7 +291,7 @@ Deploys a TrustyAIService CR and required CA bundle ConfigMap. See `values-disti
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| auth | object | `{"enabled":true}` | Authentication via Red Hat Connectivity Link (Kuadrant/Authorino). Behind the llm-d gateway (`openshift-ai-inference`) clients use a ServiceAccount token, so the chart also renders the ServiceAccount, token Secret, Role and RoleBinding (rbac.yaml). Behind the MaaS gateway access is by API key, subscription and MaaSAuthPolicy, so those are not rendered (unless guardrails are enabled). |
+| auth | object | `{"enabled":true}` | Authentication via Red Hat Connectivity Link (Kuadrant/Authorino). Behind the llm-d gateway (`openshift-ai-inference`) clients use a ServiceAccount token, so the chart also renders the ServiceAccount, token Secret, Role and RoleBinding (rbac.yaml). Behind the MaaS gateway access is by API key, subscription and MaaSAuthPolicy, so those are not rendered. |
 | auth.enabled | bool | `true` | Enable authentication for the inference service (`security.opendatahub.io/enable-auth`) |
 | hfToken | string | `"" (pass via --set-file hfToken=.hf_token)` | Hugging Face token for gated/private models. Chart creates hf-secret when model.uri starts with hf:// and this is non-empty. |
 
@@ -313,17 +314,11 @@ Deploys a TrustyAIService CR and required CA bundle ConfigMap. See `values-disti
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| guardrails | object | `{...}` (see sub-keys) | Guardrails for content moderation and safety |
-| guardrails.config | string | `Jailbreak + script blocking + PII detection` | NeMo Guardrails config.yaml content. This controls which guardrails are active. The model connection (openai_api_base, model_name) is auto-injected by the template. Default configuration includes three core guardrails: 1. Jailbreak detection (keyword-based) 2. Malicious script blocking 3. PII detection (Presidio) Override in model-specific values files to customize entities, thresholds, or disable flows. |
-| guardrails.enabled | bool | `false` | Enable NeMo Guardrails integration |
-| guardrails.guardLlm | object | `{"enabled":false,"url":"","modelName":"","name":"","namespace":"","token":""}` | Guard LLM Configuration for self-check flows Red Hat OpenShift AI supports using separate models for self-check guardrails (type: self_check_input, self_check_output) This enables smaller, faster models as guardrail judges while reserving larger models for inference |
-| guardrails.guardLlm.enabled | bool | `false` | Enable guard LLM for self-check flows |
-| guardrails.guardLlm.modelName | string | `""` | Guard model name (must match model.name in the guard model's deployment) |
-| guardrails.guardLlm.name | string | `""` | Guard model deployment name (used for URL generation if url is empty) |
-| guardrails.guardLlm.namespace | string | `""` | Guard model namespace (used for URL generation if url is empty) |
-| guardrails.guardLlm.token | string | `""` | Guard model ServiceAccount token (pass via --set guardrails.guardLlm.token=$(oc get secret <guard-sa-token> -n <namespace> -o jsonpath='{.data.token}' \| base64 -d)) |
-| guardrails.guardLlm.url | string | `""` | Guard model endpoint URL (leave empty to auto-generate from name/namespace) |
-| guardrails.modelUrl | string | `""` | LLM model endpoint URL. Leave empty to auto-generate: If routerGatewayRefs exists, uses internal gateway (https://<gateway-svc>/<namespace>/<model>/v1). Otherwise, uses direct workload service (https://<model>-kserve-workload-svc:8000). |
+| guardrails | object | `{...}` (see sub-keys) | NeMo Guardrails in the MaaS gateway (RHOAI 3.6). The chart creates a NemoGuardrails server (`aiGatewayMode`, it runs in `redhat-ai-gateway-infra`) and an AIGuardrail policy, both named `<name>-guardrails` in the model namespace, and attaches the policy to the MaaSModelRef of the model. Every request to this model through MaaS then goes through the checks. Generative models behind MaaS only. |
+| guardrails.checks | list | pii and prompt-injection on the input | Checks of the AIGuardrail (`name`, `configId`, `phases`: Input and/or Output). Output checks make MaaS reject `stream: true` requests to this model. |
+| guardrails.configs | list | built-in default-pii and default-injection | NeMo configurations (NemoGuardrails `spec.nemoConfigs`): `name` is the `configId` the checks use. The built-in TrustyAI configs (ConfigMaps `trustyai-service-operator-nemo-guardrails-default-*` in `redhat-ods-applications`: pii, injection, safety, all) need no LLM and no GPU. |
+| guardrails.enabled | bool | `false` | Enable the guardrails of this model |
+| guardrails.timeout | string | `"5s"` | Maximum duration of each call from the gateway to NeMo |
 
 ### Parallelism Configuration
 

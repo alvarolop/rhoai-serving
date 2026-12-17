@@ -44,50 +44,9 @@ mainContainer:
       memory: "12Gi"
       nvidia.com/gpu: "1"
   
+# NeMo Guardrails in the MaaS gateway, with the default checks of values.yaml (pii and prompt-injection on the input)
 guardrails:
-  enabled: false
-  # Leave empty to auto-generate based on routerGatewayRefs
-  # If routerGatewayRefs exists (below), uses internal gateway
-  # Otherwise, uses direct workload service
-  modelUrl: ""
-
-  # Guard LLM disabled - using main model for self-check instead
-  guardLlm:
-    enabled: false
-
-  # Multi-layer guardrails using main model for semantic self-check
-  # Main model (GPT-OSS-20B) handles both response generation AND self-check
-  config: |
-    # Presidio-based PII Detection
-    sensitive_data_detection:
-      input:
-        score_threshold: 0.6
-        entities:
-          - EMAIL_ADDRESS
-          - PHONE_NUMBER
-          - CREDIT_CARD
-          - US_SSN
-      output:
-        score_threshold: 0.6
-        entities:
-          - EMAIL_ADDRESS
-          - PHONE_NUMBER
-          - CREDIT_CARD
-
-    # Active guardrails - Hybrid approach (LLM + keyword + PII)
-    rails:
-      input:
-        flows:
-          - check message length       # Deterministic length check
-          - check jailbreak            # Keyword-based fallback
-          - check malicious scripts    # Malicious code detection
-          - mask sensitive data on input  # Presidio PII masking
-          - self check input           # LLM-based semantic check (uses main model)
-      output:
-        flows:
-          - check script in output     # Script tag filtering
-          - mask sensitive data on output  # Presidio PII masking
-          - self check output          # LLM-based output validation (uses main model)
+  enabled: true
 
 # -- Custom chat template for generative models (vLLM). Use when model lacks built-in template.
 chatTemplate:

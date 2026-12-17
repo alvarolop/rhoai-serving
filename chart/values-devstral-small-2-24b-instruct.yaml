@@ -78,10 +78,6 @@ mainContainer:
       memory: "16Gi"
       nvidia.com/gpu: "1"
 
-# Optional: Enable NeMo Guardrails for content safety
-guardrails:
-  enabled: false
-
 # Notes:
 # - Model requires mistral_common >= 1.8.6 for proper tokenization
 # - Recommended temperature: 0.15 for code generation consistency

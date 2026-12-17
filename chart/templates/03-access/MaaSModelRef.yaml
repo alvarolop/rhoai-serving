@@ -24,4 +24,9 @@ spec:
   modelRef:
     kind: LLMInferenceService
     name: {{ .Values.name }}
+  {{- if .Values.guardrails.enabled }}
+  guardrails:
+    - ref:
+        name: {{ .Values.name }}-guardrails
+  {{- end }}
 {{- end }}

@@ -91,6 +91,10 @@ Models can enable TrustyAI for bias and data drift monitoring by setting `trusty
 This deploys a `TrustyAIService` CR and the required `kserve-logger-ca-bundle` ConfigMap in the model's namespace.
 Supports PVC or DATABASE storage backends.
 
+### Guardrails (NeMo in the MaaS gateway)
+
+`guardrails.enabled: true` (generative models behind MaaS only; the chart fails otherwise) renders `NemoGuardrails` (`aiGatewayMode: true`, runs in `redhat-ai-gateway-infra`) and `AIGuardrail` `<name>-guardrails` in the model namespace, and attaches the policy in `MaaSModelRef.spec.guardrails`. The MaaS gateway calls NeMo on every request; clients keep using the MaaS endpoint. Defaults: built-in TrustyAI configs `default-pii` and `default-injection`, Input checks only (an Output check makes MaaS reject `stream: true`). Only `values-gpt-oss-20b.yaml` enables it. Test: `testing/04-guardrails/test-guardrails.sh`.
+
 ### GPUs: Dynamic Resource Allocation (DRA)
 
 **TL;DR:** `serving.dra.enabled` (default `false`) renders GPU models with `resourceClaims` / `resources.claims` instead of `nvidia.com/gpu`. The chart creates **no** `ResourceClaimTemplate`: each model names a platform-defined size in `serving.dra.claimTemplate` (`gpu-s-x1`, `gpu-m-x1`, `gpu-l-x1`, `gpu-xl-x1`, rhoai-gitops `06-dra`). DRA models use the `gpu-dra-profile` hardware profile. The default renders the device-plugin form (`nvidia.com/gpu`). CPU models never get a claim. See `docs/010-dra-gpu-claims.md`.
@@ -134,8 +138,8 @@ chart/
   templates/                           # <Kind>.yaml (name from values) / cm-, sa-, rb-, crb- abbreviations, in four folders by topic
     01-model/                          # LLMInferenceService (generative), InferenceService + ServingRuntime (predictive), chat template and EPP ConfigMaps
     02-model-source/                   # Connection Secret (S3, OCI with credentials) and HuggingFace token Secret
-    03-access/                         # MaaSModelRef; SA + token + Role + RoleBinding only when NOT exposed through MaaS (or with guardrails)
-    04-safety/                         # Optional: TrustyAI monitoring and NeMo Guardrails
+    03-access/                         # MaaSModelRef; SA + token + Role + RoleBinding only when NOT exposed through MaaS
+    04-safety/                         # Optional: TrustyAI monitoring and NeMo Guardrails in the MaaS gateway (NemoGuardrails + AIGuardrail)
 ```
 
 Each serving scenario includes:

@@ -1,0 +1,20 @@
+{{- if .Values.guardrails.enabled }}
+{{- if not (and .Values.serving.maas.enabled (eq (include "rhoai-serving.exposedThroughMaas" . | trim) "true")) }}
+{{- fail "guardrails.enabled needs a generative model published through MaaS (serving.maas.enabled and the MaaS gateway or a tenant): the MaaS gateway is what calls NeMo" }}
+{{- end }}
+---
+# NeMo server for the MaaS gateway: aiGatewayMode runs it in redhat-ai-gateway-infra, where the gateway calls it on each request
+apiVersion: trustyai.opendatahub.io/v1alpha1
+kind: NemoGuardrails
+metadata:
+  name: {{ .Values.name }}-guardrails
+  namespace: {{ include "rhoai-serving.namespaceName" . }}
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    security.opendatahub.io/enable-auth: 'true'
+spec:
+  aiGatewayMode: true
+  exposeRoute: false
+  nemoConfigs:
+    {{- toYaml .Values.guardrails.configs | nindent 4 }}
+{{- end }}

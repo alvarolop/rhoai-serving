@@ -20,8 +20,11 @@ testing/
 │   ├── manifests/                # OpenShift Job manifests
 │   └── run-k6-*.sh               # Test execution scripts
 │
-└── 03-load-generative/            # Performance tests for generative models (future)
-    └── (GuideLLM scripts - planned)
+├── 03-load-generative/            # Performance tests for generative models (future)
+│   └── (GuideLLM scripts - planned)
+│
+└── 04-guardrails/                 # NeMo Guardrails in the MaaS gateway
+    └── test-guardrails.sh
 ```
 
 ## Table of Contents
