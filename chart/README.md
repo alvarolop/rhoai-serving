@@ -35,7 +35,7 @@ helm template <release> chart/ \
 - **Embeddings (GPU)**: `values-bge-m3.yaml`, `values-nomic-embed-text-v2-moe-gpu.yaml`
 - **Predictive (CPU)**: `values-distilbert.yaml` (HPA autoscaling example)
 - **Guard model**: `values-granite-guardian-4.1-8b.yaml` (ModelCar on Quay)
-- **NeMo Guardrails in the MaaS gateway**: `values-gpt-oss-20b.yaml` (`guardrails.enabled`)
+- **NeMo Guardrails in the MaaS gateway**: `values-gpt-oss-20b.yaml`, `values-tinyllama-1b.yaml` (`guardrails.enabled`)
 
 ## Maintainers
 
@@ -318,7 +318,7 @@ Deploys a TrustyAIService CR and required CA bundle ConfigMap. See `values-disti
 | guardrails.checks | list | pii and prompt-injection on the input | Checks of the AIGuardrail (`name`, `configId`, `phases`: Input and/or Output). Output checks make MaaS reject `stream: true` requests to this model. |
 | guardrails.configs | list | built-in default-pii and default-injection | NeMo configurations (NemoGuardrails `spec.nemoConfigs`): `name` is the `configId` the checks use. The built-in TrustyAI configs (ConfigMaps `trustyai-service-operator-nemo-guardrails-default-*` in `redhat-ods-applications`: pii, injection, safety, all) need no LLM and no GPU. |
 | guardrails.enabled | bool | `false` | Enable the guardrails of this model |
-| guardrails.timeout | string | `"5s"` | Maximum duration of each call from the gateway to NeMo |
+| guardrails.timeout | string | `"30s"` | Maximum duration of each call from the gateway to NeMo. The first call after NeMo starts loads the classifiers and takes over 5s (the gateway answers 500 if it times out). |
 
 ### Parallelism Configuration
 

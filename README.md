@@ -219,7 +219,7 @@ Gated or private **`hf://`** checkpoints need a token. Put it in **`.hf_token`**
 
 - **Embeddings** (`bge-m3`, `nomic-embed-text-v2-moe`): GPU, platform vLLM image, `gpu-profile`, `--task embedding`. Call `/v1/embeddings` with `spec.model.name`. See [vLLM pooling models](https://docs.vllm.ai/en/latest/models/pooling_models/embed/).
 - **MaaS**: by default (`serving.routerGatewayRefs` in `values.yaml`) generative models attach to the MaaS gateway (`maas-default-gateway` in `openshift-ingress`); to use the standard llm-d gateway (`openshift-ai-inference`) set `--set serving.routerGatewayRefs=null`; list gateways with `oc get gateway.networking.k8s.io -A`. The namespace must be allowed by the gateway.
-- **Guardrails**: `guardrails.enabled` puts NeMo Guardrails in the MaaS gateway in front of a generative model (on in `values-gpt-oss-20b.yaml`). See [Guardrails](#guardrails-nemo-in-the-maas-gateway). `values-granite-guardian-4.1-8b.yaml` serves a guard model.
+- **Guardrails**: `guardrails.enabled` puts NeMo Guardrails in the MaaS gateway in front of a generative model (on in `values-gpt-oss-20b.yaml` and `values-tinyllama-1b.yaml`). See [Guardrails](#guardrails-nemo-in-the-maas-gateway). `values-granite-guardian-4.1-8b.yaml` serves a guard model.
 
 ### Extra Runtime Arguments
 
@@ -263,7 +263,7 @@ TrustyAI supports PVC (default) or DATABASE storage backends. See `chart/values.
 
 ### Guardrails (NeMo in the MaaS gateway)
 
-RHOAI 3.6 runs NeMo Guardrails inside the MaaS gateway: clients keep calling the normal MaaS endpoint with their API key, and the gateway sends each request to NeMo before the model. `guardrails.enabled: true` (on in `values-gpt-oss-20b.yaml`) renders, in the model namespace:
+RHOAI 3.6 runs NeMo Guardrails inside the MaaS gateway: clients keep calling the normal MaaS endpoint with their API key, and the gateway sends each request to NeMo before the model. `guardrails.enabled: true` (on in `values-gpt-oss-20b.yaml` and in the CPU model `values-tinyllama-1b.yaml`) renders, in the model namespace:
 
 - `NemoGuardrails <name>-guardrails` with `aiGatewayMode: true`: the server runs in `redhat-ai-gateway-infra`, with no Route.
 - `AIGuardrail <name>-guardrails`: the checks, each one a NeMo config (`configId`) and its phases.

@@ -1,10 +1,13 @@
 # TinyLlama 1B - CPU-only generative model (no GPU required).
 #
-# Non–Model-as-a-Service: leaves spec.router.gateway empty so OpenShift AI wires llm-d and a
-# normal Route. Uses a CPU-oriented vLLM image (mainContainer) instead of the default CUDA worker.
+# Published through Models-as-a-Service (default gateway) with the NeMo guardrails of the MaaS gateway always on:
+# the built-in TrustyAI pii and prompt-injection checks on the input (no LLM, no GPU). Uses a CPU-oriented vLLM
+# image (mainContainer) instead of the default CUDA worker.
 #
 # Usage:
-#   helm template tinyllama chart/ -f chart/values.yaml -f chart/values-tinyllama-1b-cpu.yaml
+#   helm template tinyllama-1b chart/ -f chart/values.yaml -f chart/values-tinyllama-1b.yaml | oc apply -f -
+#   maas/1-subscriptions.sh models-as-a-service   # adds the model to the MaaS subscription
+#   testing/04-guardrails/test-guardrails.sh tinyllama-1b
 
 name: tinyllama-1b
 namespace:
@@ -36,3 +39,6 @@ mainContainer:
     requests:
       cpu: "2"
       memory: "16Gi"
+
+guardrails:
+  enabled: true

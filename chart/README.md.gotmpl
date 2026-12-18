@@ -37,7 +37,7 @@ helm template <release> chart/ \
 - **Embeddings (GPU)**: `values-bge-m3.yaml`, `values-nomic-embed-text-v2-moe-gpu.yaml`
 - **Predictive (CPU)**: `values-distilbert.yaml` (HPA autoscaling example)
 - **Guard model**: `values-granite-guardian-4.1-8b.yaml` (ModelCar on Quay)
-- **NeMo Guardrails in the MaaS gateway**: `values-gpt-oss-20b.yaml` (`guardrails.enabled`)
+- **NeMo Guardrails in the MaaS gateway**: `values-gpt-oss-20b.yaml`, `values-tinyllama-1b.yaml` (`guardrails.enabled`)
 
 {{ template "chart.maintainersSection" . }}
 

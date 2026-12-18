@@ -93,7 +93,7 @@ Supports PVC or DATABASE storage backends.
 
 ### Guardrails (NeMo in the MaaS gateway)
 
-`guardrails.enabled: true` (generative models behind MaaS only; the chart fails otherwise) renders `NemoGuardrails` (`aiGatewayMode: true`, runs in `redhat-ai-gateway-infra`) and `AIGuardrail` `<name>-guardrails` in the model namespace, and attaches the policy in `MaaSModelRef.spec.guardrails`. The MaaS gateway calls NeMo on every request; clients keep using the MaaS endpoint. Defaults: built-in TrustyAI configs `default-pii` and `default-injection`, Input checks only (an Output check makes MaaS reject `stream: true`). Only `values-gpt-oss-20b.yaml` enables it. Test: `testing/04-guardrails/test-guardrails.sh`.
+`guardrails.enabled: true` (generative models behind MaaS only; the chart fails otherwise) renders `NemoGuardrails` (`aiGatewayMode: true`, runs in `redhat-ai-gateway-infra`) and `AIGuardrail` `<name>-guardrails` in the model namespace, and attaches the policy in `MaaSModelRef.spec.guardrails`. The MaaS gateway calls NeMo on every request; clients keep using the MaaS endpoint. Defaults: built-in TrustyAI configs `default-pii` and `default-injection`, Input checks only (an Output check makes MaaS reject `stream: true`). Enabled in `values-gpt-oss-20b.yaml` and `values-tinyllama-1b.yaml` (CPU, the quickest to test). Test: `testing/04-guardrails/test-guardrails.sh`.
 
 ### GPUs: Dynamic Resource Allocation (DRA)
 

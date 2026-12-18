@@ -190,8 +190,8 @@ trustyai:
 guardrails:
   # -- Enable the guardrails of this model
   enabled: false
-  # -- Maximum duration of each call from the gateway to NeMo
-  timeout: 5s
+  # -- Maximum duration of each call from the gateway to NeMo. The first call after NeMo starts loads the classifiers and takes over 5s (the gateway answers 500 if it times out).
+  timeout: 30s
   # -- NeMo configurations (NemoGuardrails `spec.nemoConfigs`): `name` is the `configId` the checks use. The built-in TrustyAI configs (ConfigMaps `trustyai-service-operator-nemo-guardrails-default-*` in `redhat-ods-applications`: pii, injection, safety, all) need no LLM and no GPU.
   # @default -- built-in default-pii and default-injection
   configs:

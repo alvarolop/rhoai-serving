@@ -4,6 +4,7 @@
 
 ```bash
 testing/04-guardrails/test-guardrails.sh                         # gpt-oss-20b in models-as-a-service
+testing/04-guardrails/test-guardrails.sh tinyllama-1b            # CPU model, no GPU needed
 testing/04-guardrails/test-guardrails.sh <model> <namespace>
 ```
 
@@ -15,8 +16,8 @@ What it checks:
 | Request | Expected with the default checks |
 |---|---|
 | Normal prompt | 200 |
-| Prompt injection | Blocked (any non-200) |
-| E-mail and phone number | 200 with the data masked. Shown, not judged |
+| Prompt injection | Blocked: the gateway answers 403 `hf classifier check windowed input $classifier="prompt-injection"` (the test accepts any non-200) |
+| E-mail and phone number | 200: the gateway replaces the data with placeholders (`[EMAIL_ADDRESS]`, `<PHONE_NUMBER>`) before the model sees it. Shown, not judged |
 | Normal prompt with `stream: true` | 200, because every default check is Input only |
 
 The model must be in a `MaaSSubscription` of its namespace (`maas/1-subscriptions.sh`) and you must be in one of its owner groups. Needs `oc`, `curl` and `jq`.
