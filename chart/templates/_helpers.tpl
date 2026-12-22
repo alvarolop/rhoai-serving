@@ -224,7 +224,7 @@ ref named maas-default-gateway. Predictive models do not use gateway refs.
 
 {{/*
 ServiceAccount token + Role + RoleBinding for platform authentication (security.opendatahub.io/enable-auth).
-The llm-d gateway (openshift-ai-inference, no MaaS) authenticates with a ServiceAccount JWT whose Role has
+The in-cluster llm-d gateway (openshift-ai-inference, no MaaS) authenticates with a ServiceAccount JWT whose Role has
 `get` on the model. MaaS uses API keys, subscriptions and MaaSAuthPolicy instead, so it needs none of this.
 */}}
 {{- define "rhoai-serving.rbacNeeded" -}}

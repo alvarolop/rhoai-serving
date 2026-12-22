@@ -247,7 +247,7 @@ Deploys a TrustyAIService CR and required CA bundle ConfigMap. See `values-disti
 | serving.router.route.requestTimeout | string | `""` | Request timeout for long-running inference (e.g., "300s", "5m"). Leave empty for default Gateway timeout. |
 | serving.router.scheduler | object | `{"endpointPickerConfig":{}}` | Scheduler configuration (llm-d EPP). Always enabled in RHOAI 3.4+ for intelligent routing. |
 | serving.router.scheduler.endpointPickerConfig | object | `{} (uses default EPP configuration)` | Custom EndpointPickerConfig for advanced scheduler tuning. Rendered into a ConfigMap (<name>-epp-config) and referenced via router.scheduler.config.ref. Leave empty for defaults (queue-scorer, kv-cache-utilization-scorer, prefix-cache-scorer, no-hit-lru-scorer with weights 2:2:3:2). |
-| serving.routerGatewayRefs | list | `MaaS gateway (maas-default-gateway / openshift-ingress)` | Gateway API refs for spec.router.gateway. Default: the MaaS gateway (maas-default-gateway in openshift-ingress), so models are published through Models-as-a-Service. The model namespace must be allowed by the gateway. To use the standard llm-d gateway (openshift-ai-inference) instead, set `[]`. |
+| serving.routerGatewayRefs | list | `MaaS gateway (maas-default-gateway / openshift-ingress)` | Gateway API refs for spec.router.gateway. Default: the MaaS gateway (maas-default-gateway in openshift-ingress), so models are published through Models-as-a-Service. The model namespace must be allowed by the gateway. To use only the in-cluster llm-d gateway (openshift-ai-inference, no external Route) instead, set `[]`. |
 | serving.type | string | `"generative"` | Serving type: "generative" for vLLM-based LLMs, "predictive" for OpenVINO/ONNX runtimes |
 
 ### Scaling Configuration
@@ -291,7 +291,7 @@ Deploys a TrustyAIService CR and required CA bundle ConfigMap. See `values-disti
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| auth | object | `{"enabled":true}` | Authentication via Red Hat Connectivity Link (Kuadrant/Authorino). Behind the llm-d gateway (`openshift-ai-inference`) clients use a ServiceAccount token, so the chart also renders the ServiceAccount, token Secret, Role and RoleBinding (rbac.yaml). Behind the MaaS gateway access is by API key, subscription and MaaSAuthPolicy, so those are not rendered. |
+| auth | object | `{"enabled":true}` | Authentication via Red Hat Connectivity Link (Kuadrant/Authorino). Behind the in-cluster llm-d gateway (`openshift-ai-inference`) clients use a ServiceAccount token, so the chart also renders the ServiceAccount, token Secret, Role and RoleBinding (rbac.yaml). Behind the MaaS gateway access is by API key, subscription and MaaSAuthPolicy, so those are not rendered. |
 | auth.enabled | bool | `true` | Enable authentication for the inference service (`security.opendatahub.io/enable-auth`) |
 | hfToken | string | `"" (pass via --set-file hfToken=.hf_token)` | Hugging Face token for gated/private models. Chart creates hf-secret when model.uri starts with hf:// and this is non-empty. |
 

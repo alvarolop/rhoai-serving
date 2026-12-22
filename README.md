@@ -183,12 +183,12 @@ cd chart/ && make docs
 **TL;DR:** the gateway decides how clients authenticate, and the chart renders only what that path needs.
 
 ```
-openshift-ai-inference (llm-d, no MaaS)      ServiceAccount JWT  ─▶ Role "get" on the model     chart renders SA + token + Role + RoleBinding
+openshift-ai-inference (llm-d, in-cluster)   ServiceAccount JWT  ─▶ Role "get" on the model     chart renders SA + token + Role + RoleBinding
 maas-default-gateway   (MaaS, the default)   API key             ─▶ MaaSSubscription + AuthPolicy   chart renders nothing (platform CRs in rhoai-gitops)
 ```
 
 - Default is MaaS (`serving.routerGatewayRefs`), so models get **no** per-model ServiceAccount, token or Role. Create API keys with `testing/06-maas/retrieve-api-key.sh`.
-- With `--set serving.routerGatewayRefs=null` (standard llm-d gateway) and for predictive models, `templates/03-access` renders the ServiceAccount token flow from the RHOAI docs: `oc get secret <name>-sa-token -n <ns> -o jsonpath='{.data.token}' | base64 -d`.
+- With `--set serving.routerGatewayRefs=null` (in-cluster llm-d gateway, no Route) and for predictive models, `templates/03-access` renders the ServiceAccount token flow from the RHOAI docs: `oc get secret <name>-sa-token -n <ns> -o jsonpath='{.data.token}' | base64 -d`.
 - `auth.enabled: false` renders neither.
 
 ### MaaS tenant with Keycloak (`serving.maas.tenant`)
@@ -218,7 +218,7 @@ Gated or private **`hf://`** checkpoints need a token. Put it in **`.hf_token`**
 ### Model notes
 
 - **Embeddings** (`bge-m3`, `nomic-embed-text-v2-moe`): GPU, platform vLLM image, `gpu-profile`, `--task embedding`. Call `/v1/embeddings` with `spec.model.name`. See [vLLM pooling models](https://docs.vllm.ai/en/latest/models/pooling_models/embed/).
-- **MaaS**: by default (`serving.routerGatewayRefs` in `values.yaml`) generative models attach to the MaaS gateway (`maas-default-gateway` in `openshift-ingress`); to use the standard llm-d gateway (`openshift-ai-inference`) set `--set serving.routerGatewayRefs=null`; list gateways with `oc get gateway.networking.k8s.io -A`. The namespace must be allowed by the gateway.
+- **MaaS**: by default (`serving.routerGatewayRefs` in `values.yaml`) generative models attach to the MaaS gateway (`maas-default-gateway` in `openshift-ingress`); to use only the in-cluster llm-d gateway (`openshift-ai-inference`, no Route) set `--set serving.routerGatewayRefs=null`; list gateways with `oc get gateway.networking.k8s.io -A`. The namespace must be allowed by the gateway.
 - **Guardrails**: `guardrails.enabled` puts NeMo Guardrails in the MaaS gateway in front of a generative model (on in `values-gpt-oss-20b.yaml` and `values-tinyllama-1b.yaml`). See [Guardrails](#guardrails-nemo-in-the-maas-gateway). `values-granite-guardian-4.1-8b.yaml` serves a guard model.
 
 ### Extra Runtime Arguments
